@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>HTI TANK</title>
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('hti-theme')||'dark'}catch(e){}</script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=10">
+</head>
+<body>
+<div id="bg" aria-hidden="true"></div>
+
+<div id="splash" aria-hidden="true">
+  <div class="orb" translate="no"><b>HTI</b><b>TANK</b></div>
+  <div class="loadbar"><i></i></div>
+</div>
+
+<div class="app">
+
+  <!-- الصفحة الرئيسية / الدخول -->
+  <section class="s on" id="login">
+    <button class="iconbtn langbtn lcorner" data-lang-btn aria-label="Language / اللغة"></button>
+    <button class="iconbtn corner" data-theme-btn aria-label="تبديل المظهر"></button>
+    <div class="center">
+      <div class="logo"><div class="orb" translate="no"><b>HTI</b><b>TANK</b></div></div>
+      <div class="form">
+        <div class="field"><svg class="fi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><input id="lEmail" type="email" placeholder="الإيميل" aria-label="الإيميل" autocomplete="email"></div>
+        <div class="field"><svg class="fi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><input id="lPass" type="password" placeholder="كلمة المرور" aria-label="كلمة المرور" autocomplete="current-password"><button type="button" id="bEye" aria-label="إظهار كلمة المرور" aria-pressed="false"><svg class="fi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+        <label class="remember"><input type="checkbox" id="lRem" checked><span>تذكرني</span></label>
+        <button class="btn" id="bLogin"><i data-ic="login"></i><span>دخول</span></button>
+        <button class="btn sec" id="bGoogle"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg><span>الدخول بحساب جوجل</span></button>
+        <button class="btn sec" data-go="signup"><i data-ic="user"></i><span>إنشاء حساب</span></button>
+        <button class="link" id="bForgot"><i data-ic="key"></i><span>نسيت كلمة المرور؟</span></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="s" id="signup">
+    <button class="back" data-back><i data-ic="back"></i><span>رجوع</span></button>
+    <h2>إنشاء حساب</h2><p class="sub">بياناتك تظهر للإدارة فقط</p>
+    <label>الاسم الكامل</label><input id="sName">
+    <label>الجيميل</label><input id="sEmail" type="email" placeholder="name@gmail.com">
+    <label>رقم الهاتف</label><input id="sPhone" type="tel" placeholder="01xxxxxxxxx">
+    <label>كلمة المرور (6 أحرف على الأقل)</label><input id="sPass" type="password">
+    <button class="btn" id="bSignup"><i data-ic="check"></i><span>إنشاء الحساب</span></button>
+  </section>
+
+  <section class="s" id="complete">
+    <h2>أكمل بياناتك</h2><p class="sub">خطوة أخيرة. بياناتك تظهر للإدارة فقط</p>
+    <label>الاسم الكامل</label><input id="cName">
+    <label>رقم الهاتف</label><input id="cPhone" type="tel" placeholder="01xxxxxxxxx">
+    <button class="btn" id="bComplete"><i data-ic="check"></i><span>إتمام التسجيل</span></button>
+    <button class="link" id="bCancelC"><i data-ic="logout"></i><span>إلغاء وتسجيل الخروج</span></button>
+  </section>
+
+  <section class="s" id="waiting">
+    <button class="iconbtn langbtn lcorner" data-lang-btn aria-label="Language / اللغة"></button>
+    <button class="iconbtn corner" data-theme-btn aria-label="تبديل المظهر"></button>
+    <div class="center" style="text-align:center">
+      <div class="logo"><div class="orb" translate="no"><b>HTI</b><b>TANK</b></div></div>
+      <h2>حسابك قيد المراجعة</h2><p class="sub">ستتمكن من استخدام الموقع بعد موافقة الإدارة</p>
+      <div class="form"><button class="btn sec" data-out><i data-ic="logout"></i><span>تسجيل الخروج</span></button></div>
+    </div>
+  </section>
+
+  <!-- الرئيسية بعد الدخول -->
+  <section class="s" id="feed">
+    <div class="fhead"><div class="fbar">
+      <div class="fside"><button class="chatbtn" id="bMenu" aria-label="القائمة"><i data-ic="menu"></i></button>
+        <div class="menu" id="menu" hidden><button class="iconbtn langbtn" data-lang-btn aria-label="Language / اللغة"></button><button class="iconbtn" data-theme-btn aria-label="تبديل المظهر"></button><button class="iconbtn" data-out aria-label="تسجيل الخروج"><i data-ic="logout"></i></button></div></div>
+      <span class="brand" translate="no">HTI TANK</span>
+      <div class="fside end"><button class="chatbtn" data-go="search" aria-label="بحث"><i data-ic="search"></i></button><button class="chatbtn" data-go="chats" aria-label="الدردشات"><i data-ic="chat"></i><span class="badge" id="badge" hidden>0</span></button></div>
+    </div>
+    <div class="top">
+      <button class="btn" id="bNew"><i data-ic="plus"></i><span>نشر بوست</span></button>
+      <button class="mecircle" data-go="profile" aria-label="ملفي الشخصي"><span class="av" id="meAv"><i data-ic="user"></i></span></button>
+    </div></div>
+    <div class="home-workspace" id="homeWorkspace">
+      <aside class="home-side home-chats" aria-label="المحادثات">
+        <div class="home-side-head"><b>المحادثات</b><button class="side-link" type="button" data-go="chats">عرض الكل</button></div>
+        <div id="homeChatList" class="home-chat-list"><div class="empty">جارٍ تحميل المحادثات...</div></div>
+      </aside>
+      <main class="home-feed-column" aria-label="المنشورات">
+        <div id="online" hidden></div>
+        <div id="posts" class="scr"></div>
+      </main>
+      <aside class="home-side home-profile" id="homeProfilePanel" aria-label="الملف الشخصي">
+        <button class="home-profile-toggle" id="homeProfileToggle" type="button" aria-expanded="false" aria-label="توسيع بيانات الملف الشخصي">
+          <span class="av" id="homeProfileAvatar"><i data-ic="user"></i></span>
+          <span class="home-profile-compact-text"><b id="homeProfileName">ملفي الشخصي</b><small id="homeProfileRole">HTI TANK</small></span>
+          <i class="home-profile-chevron" data-ic="chevron-down"></i>
+        </button>
+        <div class="home-profile-details" id="homeProfileDetails" hidden>
+          <div class="home-profile-summary"><b id="homeProfileFullName"></b><span id="homeProfileBio" class="sub">أضف نبذة تعريفية إلى ملفك الشخصي.</span></div>
+          <div class="home-profile-stats"><div><b id="homeProfilePosts">0</b><small>المنشورات</small></div><div><b id="homeProfileChats">0</b><small>المحادثات</small></div></div>
+          <button class="btn sec sm" type="button" data-go="profile">عرض وتعديل الملف الشخصي</button>
+          <button class="btn sec sm" type="button" data-go="search">البحث عن أشخاص</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="s" id="form">
+    <button class="back" data-back><i data-ic="back"></i><span>رجوع</span></button>
+    <h2 id="fTitle"></h2><p class="sub">أجب عن الأسئلة وسيتحول ردك إلى بوست</p>
+    <div id="fields"></div>
+    <label>صورة (اختياري)</label>
+    <img id="fPrev" class="pimg" alt="" hidden>
+    <div class="row"><button class="btn sec sm" id="bPImg"><i data-ic="camera"></i><span>إضافة صورة</span></button><button class="btn sec sm" id="bPDel" hidden><i data-ic="trash"></i><span>حذف الصورة</span></button></div>
+    <input type="file" id="fImg" accept="image/*" hidden>
+    <button class="btn" id="bSubmit"><i data-ic="send"></i><span>إرسال للمراجعة</span></button>
+  </section>
+
+  <section class="s" id="search">
+    <button class="back" data-back><i data-ic="back"></i><span>رجوع</span></button>
+    <h2>البحث عن مستخدم</h2>
+    <input id="q" placeholder="اكتب اسم المستخدم" autocomplete="off">
+    <div id="found"></div>
+  </section>
+
+  <!-- الدردشات -->
+  <section class="s" id="chats">
+    <button class="back" data-back><i data-ic="back"></i><span>رجوع</span></button>
+    <h2>الدردشات</h2>
+    <div id="chatList"></div>
+  </section>
+
+  <section class="s" id="chat">
+    <div class="chead">
+      <button class="iconbtn" data-back aria-label="رجوع"><i data-ic="back"></i></button>
+      <div class="av" id="cAv"><i data-ic="user"></i></div>
+      <div class="cinfo"><b id="chatName"></b><small id="chatStatus"></small></div>
+      <button class="iconbtn" id="bReport" aria-label="إبلاغ"><i data-ic="flag"></i></button>
+      <button class="iconbtn" id="bDelConv" aria-label="حذف المحادثة"><i data-ic="trash"></i></button>
+    </div>
+    <div id="msgs"></div>
+    <div id="replyBar" hidden><span translate="no" id="replyText"></span><button class="iconbtn" id="replyX" aria-label="إلغاء">×</button></div>
+    <div class="row" id="sendRow">
+      <textarea id="msg" rows="1" placeholder="اكتب رسالة" aria-label="اكتب رسالة"></textarea>
+      <button class="btn" id="bSend" aria-label="إرسال"><i data-ic="send"></i></button>
+    </div>
+  </section>
+
+  <!-- الملف الشخصي -->
+  <section class="s" id="profile">
+    <button class="back" data-back><i data-ic="back"></i><span>رجوع</span></button>
+    <h2>ملفي الشخصي</h2>
+    <div class="pavwrap">
+      <div class="av big" id="pAv"><i data-ic="user"></i></div>
+      <button class="btn sec sm" id="bPhoto"><i data-ic="camera"></i><span>تغيير الصورة</span></button>
+      <button class="btn sec sm" id="bNoPhoto"><i data-ic="trash"></i><span>حذف الصورة</span></button>
+      <input type="file" id="pFile" accept="image/*" hidden>
+    </div>
+    <div class="pname" id="pName"></div>
+    <label>نبذة تعريفية</label><textarea id="pBio" rows="3" maxlength="500" placeholder="عرّف بنفسك أو بمشروعك"></textarea>
+    <label>وسائل التواصل</label>
+    <div id="pContacts"></div>
+    <button class="btn sec" id="bAddContact"><i data-ic="plus"></i><span>إضافة وسيلة تواصل</span></button>
+    <button class="btn" id="bSaveProfile"><i data-ic="check"></i><span>حفظ التغييرات</span></button>
+    <p class="sub" style="margin-top:14px;font-size:12px">وسائل التواصل التي تضيفها تظهر في ملفك لمن يفتحه.</p>
+  </section>
+
+  <section class="s" id="userProfile">
+    <button class="back" data-back><i data-ic="back"></i><span>رجوع</span></button>
+    <div class="pavwrap"><div class="av big" id="uAv"><i data-ic="user"></i></div></div>
+    <div class="pname" id="uName"></div>
+    <p class="ubio" id="uBio"></p>
+    <div id="uContacts"></div>
+    <button class="btn" id="bUChat"><i data-ic="chat"></i><span>مراسلة</span></button>
+  </section>
+
+  <!-- الإدارة -->
+  <section class="s" id="mod">
+    <div class="mhead">
+    <div class="atitle" translate="no"><i data-ic="shield"></i><span>ADMINISTRATION</span></div>
+    <div class="anav"><button class="homebtn on" id="aHome" data-tab="H"><i data-ic="home"></i><span>الرئيسية</span></button><button class="iconbtn langbtn" data-lang-btn aria-label="Language / اللغة"></button><button class="iconbtn" data-theme-btn aria-label="تبديل المظهر"></button><button class="iconbtn" data-out aria-label="تسجيل الخروج"><i data-ic="logout"></i></button></div>
+    <div class="acurrow"><div class="acur" id="aCur"></div></div>
+    </div>
+    <div class="scr home">
+      <div id="homeL" class="homeg">
+        <button class="tile" data-tab="P"><i data-ic="list"></i><span>منتظرة</span><em class="mc" data-c="P" hidden></em></button>
+        <button class="tile" data-tab="N"><i data-ic="user"></i><span>تسجيلات جديدة</span><em class="mc" data-c="N" hidden></em></button>
+        <button class="tile" data-tab="R"><i data-ic="inbox"></i><span>الطلبات</span><em class="mc" data-c="R" hidden></em></button>
+        <button class="tile" data-tab="B"><i data-ic="flag"></i><span>البلاغات</span><em class="mc" data-c="B" hidden></em></button>
+        <button class="tile" data-tab="A"><i data-ic="check"></i><span>منشورة</span><em class="mc" data-c="A" hidden></em></button>
+        <button class="tile" data-tab="C"><i data-ic="chat"></i><span>المحادثات</span><em class="mc" data-c="C" hidden></em></button>
+        <button class="tile" data-tab="U"><i data-ic="users"></i><span>المستخدمون</span><em class="mc" data-c="U" hidden></em></button>
+        <button class="tile" data-tab="S"><i data-ic="trend"></i><span>الإحصائيات</span></button>
+      </div>
+      <div id="pend" hidden></div><div id="joinL" hidden></div><div id="reqL" hidden></div><div id="pubL" hidden></div><div id="chatsAll" hidden></div><div id="usersL" hidden></div><div id="repL" hidden></div><div id="statsL" hidden></div></div>
+  </section>
+
+  <div class="sheet" id="sheet">
+    <div>
+      <h2>هذا البوست لمن؟</h2><p class="sub" style="margin-bottom:6px">اختر نوع البوست</p>
+      <button class="btn" data-kind="ent"><i data-ic="briefcase"></i><span>رائد أعمال</span></button>
+      <button class="btn sec" data-kind="inv"><i data-ic="dollar"></i><span>مستثمر</span></button>
+    </div>
+  </div>
+  <div class="sheet" id="rsheet">
+    <div>
+      <h2>إبلاغ عن هذا المستخدم</h2><p class="sub" style="margin-bottom:6px">يصل البلاغ للإدارة فقط</p>
+      <label>سبب البلاغ</label>
+      <select id="rReason"><option>إساءة أو تحرش</option><option>احتيال أو نصب</option><option>رسائل مزعجة (سبام)</option><option>أخرى</option></select>
+      <label>تفاصيل (اختياري)</label><textarea id="rDetails" rows="3" maxlength="500"></textarea>
+      <button class="btn" id="bSendReport"><i data-ic="flag"></i><span>إرسال البلاغ</span></button>
+    </div>
+  </div>
+  <div class="sheet" id="dlg">
+    <div role="dialog" aria-modal="true" aria-labelledby="dMsg">
+      <p id="dMsg"></p><div id="dFields"></div>
+      <div class="row"><button class="btn" id="dOk">تأكيد</button><button class="btn sec" id="dNo">إلغاء</button></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+</div>
+<script type="module" src="app.js"></script>
+<script type="module" src="enhance.js?v=10"></script>
+</body>
+</html>

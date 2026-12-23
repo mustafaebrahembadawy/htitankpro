@@ -1,0 +1,264 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isMod() {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/moderators/$(request.auth.uid));
+    }
+    // الأدمن الفرعي: صلاحياته في admins/{uid} ولا يكتبها إلا السوبر أدمن (moderators)
+    function me() { return /databases/$(database)/documents/admins/$(request.auth.uid); }
+    function can(s, a) {
+      return isMod() || (signedIn() && exists(me()) && get(me()).data.active == true &&
+        get(me()).data.perms.get(s, {}).get(a, false) == true);
+    }
+    function isStaff(uid) {
+      return exists(/databases/$(database)/documents/moderators/$(uid)) ||
+        exists(/databases/$(database)/documents/admins/$(uid));
+    }
+    match /admins/{uid} {
+      allow get: if isMod() || (signedIn() && request.auth.uid == uid);
+      allow list: if isMod();
+      allow write: if isMod() && !exists(/databases/$(database)/documents/moderators/$(uid));
+    }
+    match /admins/{uid} {
+      allow update: if signedIn() && request.auth.uid == uid && resource.data.active == true &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','photo']) &&
+        request.resource.data.name.size() <= 40 && request.resource.data.get('photo','').size() < 60000;
+    }
+    match /resetRequests/{u} {
+      allow create: if u.matches('^[a-z0-9._-]{3,30}$') && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time;
+      allow read, delete: if isMod();
+    }
+    match /adminLog/{id} {
+      allow read: if isMod();
+      allow create: if isMod() && request.resource.data.by == request.auth.uid &&
+        request.resource.data.at == request.time;
+      allow update: if false;
+      allow delete: if isMod();
+    }
+    // مستخدم وافقت عليه الإدارة (الحسابات القديمة بدون حقل approved تُعتبر موافَقًا عليها)
+    function isApproved() {
+      return signedIn() && (isMod() || (exists(me()) && get(me()).data.active == true) ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('approved', true) != false));
+    }
+    function inConv(cid) {
+      return isApproved() &&
+        request.auth.uid in get(/databases/$(database)/documents/conversations/$(cid)).data.participants;
+    }
+
+    // حسابات الإدارة تُنشأ يدويًا من لوحة Firebase فقط
+    match /moderators/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // بيانات المستخدمين: يقرأها صاحبها والإدارة فقط
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || can('N','view') || can('U','view') || can('S','view'));
+      // التسجيل الجديد لازم يبدأ بـ approved:false ولا يستطيع المستخدم تعديله
+      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.approved == false;
+      allow update: if isMod() || (!isStaff(uid) && (can('N','edit') || can('U','edit')));
+      allow delete: if isMod() || (!isStaff(uid) && (can('N','delete') || can('U','delete')));
+    }
+
+    // الملف الشخصي (صورة ونبذة ووسائل تواصل): يراه المسجلون
+    match /profiles/{uid} {
+      allow read: if isApproved();
+      allow create, update: if isApproved() && request.auth.uid == uid &&
+        (!('photo' in request.resource.data) || request.resource.data.photo.size() < 200000);
+      allow delete: if signedIn() && (request.auth.uid == uid || can('U','delete'));
+    }
+
+    // الحضور: متصل الآن / آخر ظهور
+    match /presence/{uid} {
+      allow read: if isApproved();
+      allow write: if isApproved() && request.auth.uid == uid;
+      allow delete: if can('U','delete');
+    }
+
+    // المستخدمون المحذوفون (ممنوعون من الموقع)
+    match /banned/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || can('U','view') || can('B','view'));
+      allow write: if isMod() || (!isStaff(uid) && (can('U','edit') || can('U','delete') || can('N','delete')));
+    }
+
+    // البوستات: تظهر للجميع بعد الموافقة فقط
+    match /posts/{id} {
+      allow read: if can('U','delete') ||
+        (can('P','view') && resource.data.status == 'pending') ||
+        (can('A','view') && resource.data.status == 'approved') ||
+        (can('R','view') && resource.data.get('reqType', '') in ['edit', 'delete']) || (isApproved() &&
+        (resource.data.status == 'approved' || resource.data.authorId == request.auth.uid));
+      allow create: if isApproved() &&
+        request.resource.data.authorId == request.auth.uid &&
+        request.resource.data.status == 'pending' &&
+        !exists(/databases/$(database)/documents/banned/$(request.auth.uid));
+      allow update: if (resource.data.status == 'pending' && can('P','edit')) ||
+        can('R','edit') || (isApproved() &&
+        resource.data.authorId == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['request', 'reqType']));
+      allow delete: if can('A','delete') || can('R','delete') || can('U','delete') ||
+        (resource.data.status == 'pending' && can('P','delete'));
+    }
+
+    // البلاغات: المستخدم يرسل بلاغًا واحدًا لكل محادثة، والإدارة فقط تقرأ وتحذف
+    match /reports/{rid} {
+      allow get: if signedIn() && (can('B','view') || rid.matches('.*_' + request.auth.uid));
+      allow list: if can('B','view');
+      allow create: if isApproved() &&
+        request.resource.data.reporterId == request.auth.uid &&
+        rid == request.resource.data.convId + '_' + request.auth.uid &&
+        request.resource.data.status == 'open' &&
+        request.auth.uid in get(/databases/$(database)/documents/conversations/$(request.resource.data.convId)).data.participants &&
+        !exists(/databases/$(database)/documents/banned/$(request.auth.uid));
+      allow update: if can('B','edit');
+      allow delete: if can('B','delete');
+    }
+
+    // تعديل المحادثة: كل طرف يغيّر بياناته الشخصية فقط
+    function convChanged() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function mapKeys(f) { return request.resource.data.get(f, {}).diff(resource.data.get(f, {})).affectedKeys(); }
+    function otherUid() {
+      return resource.data.participants[0] == request.auth.uid ? resource.data.participants[1] : resource.data.participants[0];
+    }
+    // التحديثات الشخصية: لا يغيّر الطرف إلا بياناته هو، ولا يغيّر آخر رسالة.
+    function validPersonalConvUpdate() {
+      let uid = request.auth.uid;
+      let keys = convChanged();
+      let unreadKeys = mapKeys('unread');
+      let beforeHidden = resource.data.get('hiddenFor', []);
+      let afterHidden = request.resource.data.get('hiddenFor', []);
+      return keys.hasOnly(['names', 'typing', 'readAt', 'deliveredAt', 'clearedAt', 'unread', 'hiddenFor']) &&
+        mapKeys('names').hasOnly([uid]) &&
+        (!mapKeys('names').hasAny([uid]) ||
+          (uid in request.resource.data.names && request.resource.data.names[uid] is string && request.resource.data.names[uid].size() <= 80)) &&
+        mapKeys('typing').hasOnly([uid]) &&
+        (!mapKeys('typing').hasAny([uid]) ||
+          (uid in request.resource.data.typing && request.resource.data.typing[uid] is number)) &&
+        mapKeys('readAt').hasOnly([uid]) &&
+        (!mapKeys('readAt').hasAny([uid]) ||
+          (uid in request.resource.data.readAt && request.resource.data.readAt[uid] == request.time)) &&
+        mapKeys('deliveredAt').hasOnly([uid]) &&
+        (!mapKeys('deliveredAt').hasAny([uid]) ||
+          (uid in request.resource.data.deliveredAt && request.resource.data.deliveredAt[uid] == request.time)) &&
+        mapKeys('clearedAt').hasOnly([uid]) &&
+        (!mapKeys('clearedAt').hasAny([uid]) ||
+          (uid in request.resource.data.clearedAt && request.resource.data.clearedAt[uid] == request.time)) &&
+        unreadKeys.hasOnly([uid]) &&
+        (!(uid in unreadKeys) ||
+          (uid in request.resource.data.unread && request.resource.data.unread[uid] == 0)) &&
+        (!keys.hasAny(['hiddenFor']) ||
+          (afterHidden is list && afterHidden.hasAll(beforeHidden) &&
+           afterHidden.toSet().difference(beforeHidden.toSet()).hasOnly([uid])));
+    }
+
+    // تحديث آخر رسالة لا يُقبل إلا كحزمة إرسال: المرسل الحالي، وقت الخادم،
+    // وزيادة عداد الطرف الآخر بمقدار واحد. يشمل النصوص والمرفقات والتوجيه.
+    function validMessageConvUpdate() {
+      let uid = request.auth.uid;
+      let other = otherUid();
+      let keys = convChanged();
+      let unreadKeys = mapKeys('unread');
+      return keys.hasOnly(['lastMessage', 'lastFrom', 'updatedAt', 'hiddenFor', 'unread', 'typing']) &&
+        keys.hasAll(['lastMessage', 'lastFrom', 'updatedAt']) &&
+        request.resource.data.lastFrom == uid &&
+        request.resource.data.lastMessage is string &&
+        request.resource.data.lastMessage.size() > 0 &&
+        request.resource.data.lastMessage.size() <= 5000 &&
+        request.resource.data.updatedAt == request.time &&
+        unreadKeys.hasOnly([other]) && other in unreadKeys &&
+        request.resource.data.unread[other] == resource.data.get('unread', {}).get(other, 0) + 1 &&
+        mapKeys('typing').hasOnly([uid]) &&
+        (!mapKeys('typing').hasAny([uid]) ||
+          (uid in request.resource.data.typing && request.resource.data.typing[uid] == 0)) &&
+        (!keys.hasAny(['hiddenFor']) ||
+          (request.resource.data.hiddenFor is list && request.resource.data.hiddenFor.size() == 0));
+    }
+
+    function validConvUpdate() {
+      return resource.data.participants is list && resource.data.participants.size() == 2 &&
+        request.resource.data.participants == resource.data.participants &&
+        (validPersonalConvUpdate() || validMessageConvUpdate());
+    }
+
+    // تثبيت وكتم المحادثات: لصاحبها فقط
+    match /chatPrefs/{uid} {
+      allow read: if isApproved() && request.auth.uid == uid;
+      allow create, update: if isApproved() && request.auth.uid == uid &&
+        request.resource.data.keys().hasOnly(['pinned', 'muted']) &&
+        request.resource.data.get('pinned', []) is list &&
+        request.resource.data.get('pinned', []).size() <= 100 &&
+        request.resource.data.get('pinned', []).toSet().size() == request.resource.data.get('pinned', []).size() &&
+        request.resource.data.get('muted', []) is list &&
+        request.resource.data.get('muted', []).size() <= 100 &&
+        request.resource.data.get('muted', []).toSet().size() == request.resource.data.get('muted', []).size();
+      allow delete: if (isApproved() && request.auth.uid == uid) || can('U','delete');
+    }
+
+    // الدردشات: بين طرفين فقط، والإدارة تقرأ للمراجعة
+    match /conversations/{cid} {
+      allow get: if can('B','view');
+      allow read: if can('C','view') || (isApproved() && request.auth.uid in resource.data.participants);
+      allow update: if isApproved() && request.auth.uid in resource.data.participants && validConvUpdate();
+      allow create: if isApproved() && request.resource.data.keys().hasOnly(['participants','names']) &&
+        request.resource.data.participants is list && request.resource.data.participants.size() == 2 &&
+        request.resource.data.participants[0] is string && request.resource.data.participants[1] is string &&
+        request.resource.data.participants[0] != request.resource.data.participants[1] &&
+        request.resource.data.participants.toSet().size() == 2 && request.auth.uid in request.resource.data.participants &&
+        request.resource.data.names is map && request.resource.data.names.keys().hasOnly(request.resource.data.participants) &&
+        request.resource.data.names.keys().hasAll(request.resource.data.participants) &&
+        request.resource.data.names[request.auth.uid] is string && request.resource.data.names[request.auth.uid].size() <= 80 &&
+        request.resource.data.names[request.resource.data.participants[0] == request.auth.uid ? request.resource.data.participants[1] : request.resource.data.participants[0]] is string &&
+        request.resource.data.names[request.resource.data.participants[0] == request.auth.uid ? request.resource.data.participants[1] : request.resource.data.participants[0]].size() <= 80 &&
+        !exists(/databases/$(database)/documents/banned/$(request.auth.uid));
+      allow delete: if can('C','delete') || can('U','delete');
+
+      match /messages/{mid} {
+        // مرفق اختياري محفوظ داخل الرسالة: نوع وحجم محددان
+        function validData(kind, d) {
+          return (kind == 'img' && d.size() <= 205000 && d.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]*')) ||
+            (kind == 'audio' && d.size() <= 700000 && d.matches('data:audio/(webm|mp4|ogg)(;codecs=[A-Za-z0-9.,-]+)?;base64,[A-Za-z0-9+/=]*')) ||
+            (kind == 'file' && d.size() <= 700000 && d.matches('data:(application/pdf|text/plain|application/msword|application/vnd[.]ms-excel|application/vnd[.]openxmlformats-officedocument[.][a-z.]+);base64,[A-Za-z0-9+/=]*'));
+        }
+        function validAtt() {
+          let m = request.resource.data;
+          return (!('att' in m) && !('data' in m)) ||
+            (m.att is map && m.att.name is string && m.att.name.size() <= 90 &&
+             ((m.keys().hasAll(['att','data']) && m.att.keys().hasOnly(['kind','name']) && m.data is string && validData(m.att.kind,m.data)) ||
+              (m.att.keys().hasOnly(['kind','name','contentType','size','storagePath']) &&
+               m.att.kind in ['img','audio','file'] && m.att.contentType is string &&
+               m.att.size is int && m.att.size > 0 && m.att.size <= 10485760 &&
+               m.att.storagePath is string &&
+               m.att.storagePath.matches('^conversations/' + cid + '/' + request.auth.uid + '/[A-Za-z0-9_-]+/.+$'))));
+        }
+        allow read: if inConv(cid) || can('C','view') || can('B','view');
+        allow create: if inConv(cid) && request.resource.data.from == request.auth.uid &&
+          request.resource.data.keys().hasOnly(['text','from','createdAt','reply','att','data','forwarded']) &&
+          request.resource.data.text is string && request.resource.data.text.size() > 0 &&
+          request.resource.data.text.size() <= 5000 && request.resource.data.createdAt == request.time &&
+          (!('reply' in request.resource.data) ||
+            (request.resource.data.reply is string && request.resource.data.reply.size() <= 80)) &&
+          !('reactions' in request.resource.data) &&
+          // معاد توجيهها: لا يُسمح بأي حقل عن المرسل الأصلي، والإنشاء فقط يمنع تكرارها.
+          (!('forwarded' in request.resource.data) ||
+            (request.resource.data.forwarded == true &&
+             request.resource.data.keys().hasOnly(['text', 'from', 'createdAt', 'forwarded', 'att', 'data']))) &&
+          validAtt() &&
+          !exists(/databases/$(database)/documents/banned/$(request.auth.uid));
+        allow update: if isApproved() && resource.data.from == request.auth.uid &&
+          !('forwarded' in resource.data) && !('att' in resource.data) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'edited']);
+        // التفاعلات: كل طرف يغيّر تفاعله هو فقط
+        allow update: if inConv(cid) && !exists(/databases/$(database)/documents/banned/$(request.auth.uid)) &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']) &&
+          request.resource.data.reactions.diff(resource.data.get('reactions', {})).affectedKeys().hasOnly([request.auth.uid]) &&
+          (!(request.auth.uid in request.resource.data.reactions) ||
+            request.resource.data.reactions[request.auth.uid] in ['👍','❤️','😂','😮','😢']);
+        allow delete: if can('C','delete') || can('U','delete') || (isApproved() && resource.data.from == request.auth.uid);
+      }
+    }
+  }
+}

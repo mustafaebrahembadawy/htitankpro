@@ -1,0 +1,24 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() { return request.auth != null; }
+    function approved() {
+      return signedIn() && (
+        firestore.exists(/databases/(default)/documents/moderators/$(request.auth.uid)) ||
+        (firestore.exists(/databases/(default)/documents/users/$(request.auth.uid)) &&
+         firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.get('approved', true) != false)
+      );
+    }
+    function participant(cid) {
+      return approved() && firestore.exists(/databases/(default)/documents/conversations/$(cid)) &&
+        request.auth.uid in firestore.get(/databases/(default)/documents/conversations/$(cid)).data.participants;
+    }
+    match /conversations/{cid}/{ownerUid}/{messageId}/{fileName} {
+      allow read: if participant(cid);
+      allow create, update: if participant(cid) && ownerUid == request.auth.uid &&
+        request.resource.size > 0 && request.resource.size <= 10 * 1024 * 1024 &&
+        request.resource.contentType.matches('(image/jpeg|image/png|image/webp|audio/webm|audio/mp4|audio/ogg|application/pdf|text/plain|application/msword|application/vnd.ms-excel|application/vnd.openxmlformats-officedocument.wordprocessingml.document|application/vnd.openxmlformats-officedocument.spreadsheetml.sheet)');
+      allow delete: if participant(cid) && ownerUid == request.auth.uid;
+    }
+  }
+}
